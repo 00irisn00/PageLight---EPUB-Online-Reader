@@ -6,7 +6,7 @@
 <title>PageLight - EPUB Online Reader</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,700;1,400&family=Noto+Serif+TC:wght@400;700&family=Noto+Sans:wght@400;600&family=Noto+Sans+TC:wght@400;600&family=Literata:ital,wght@0,400;0,700;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,700;1,400&family=Noto+Serif+TC:wght@400;700&family=Noto+Sans:wght@400;600&family=Noto+Sans+TC:wght@400;600&family=Noto+Serif+SC:wght@400;700&family=Noto+Sans+SC:wght@400;600&family=Literata:ital,wght@0,400;0,700;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap">
 <style>
 :root{
   --bg:#f3f5f4;--panel:#fff;--ink:#1b2420;--muted:#5d6b66;--line:#d5dcd8;--accent:#1d6a63;--accent-ink:#fff;
@@ -173,6 +173,7 @@ button[aria-pressed="true"]{font-weight:600}
   <select id="langSel" aria-label="Language">
     <option value="en">English</option>
     <option value="zh-TW">繁體中文</option>
+    <option value="zh-CN">简体中文</option>
     <option value="vi">Tiếng Việt</option>
   </select>
 </header>
@@ -206,12 +207,14 @@ button[aria-pressed="true"]{font-weight:600}
     <label><span data-i="size">Text size</span><input type="range" id="fsR" min="14" max="30" step="1"></label>
     <label><span data-i="spacing">Line spacing</span><input type="range" id="lhR" min="1.4" max="2.4" step="0.1"></label>
     <label><span data-i="font">Typeface</span><select id="ffS"><option value="serif" data-i="serif">Serif</option><option value="sans" data-i="sans">Sans</option><option value="bookerly">Bookerly *</option><option value="calibre">Calibre / Calibri *</option><option value="literata">Literata</option><option value="merriweather">Merriweather</option><option value="lora">Lora</option></select><small data-i="fontnote" style="display:block;margin-top:.3rem;font-size:.78rem"></small></label>
+    <div class="fld"><span data-i="zhmode">Chinese text</span><select id="zhS"><option value="auto" data-i="zhauto">Auto</option><option value="orig" data-i="zhorig">Original</option><option value="tc">繁體中文 (Traditional)</option><option value="sc">简体中文 (Simplified)</option></select></div>
     <div class="fld"><span data-i="gopct">Go to %</span><div class="gr"><input id="sPc" type="number" min="0" max="100" inputmode="numeric" placeholder="0–100"><button id="sGo" data-i="go">Go</button></div></div>
     <div class="fld"><span data-i="theme">Theme</span><div class="sw" id="thS" role="group"><button data-th="mist" data-i="mist">Mist</button><button data-th="white" data-i="white">White</button><button data-th="parchment" data-i="parchment">Parchment</button><button data-th="night" data-i="night">Night</button></div></div>
   </div>
 </main>
 <input type="file" id="file" accept=".epub,application/epub+zip" multiple class="hide">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>
 <script>
 /* ===== 在這裡修改網站名稱與 Logo / Edit the site name and logo here ===== */
 const SITE = {
@@ -221,13 +224,16 @@ const SITE = {
 };
 
 const I18N = {
-  en: {app:"EPUB Reader",open:"Open EPUB",drop:"Drop an EPUB file here, or choose one",private:"Files are processed in your browser and never uploaded.",contents:"Contents",prev:"Previous",next:"Next",size:"Text size",spacing:"Line spacing",font:"Typeface",serif:"Serif",sans:"Sans",theme:"Theme",mist:"Mist",white:"White",parchment:"Parchment",night:"Night",err:"This file couldn’t be read. Check that it’s a valid, DRM-free EPUB.",drm:"This EPUB appears to be DRM-protected and can’t be opened.",untitled:"Untitled",loading:"Opening…",lib:"Library",all:"All",reading:"Reading",finished:"Finished",unread:"Unread",st_today:"Today",st_total:"Total time",st_streak:"Day streak",st_done:"Finished",min:"min",hr:"h",remove:"Remove",none:"No books here yet.",done:"Mark as finished",backup:"Back up library",restore:"Restore from backup",month:"Month",year:"Year",pages:"pages",cont:"Continue reading",start:"Start reading",series:"Series",genre:"Genre / type",bms:"Bookmarks",addbm:"Bookmark",notes:"Notes",nobm:"No bookmarks yet.",pread:"Pages read",pgnote:"Page counts are estimates based on an A5 page (about 400 Chinese characters, or 800 Latin characters, per page).",fontnote:"* Uses the font if it is installed on your device; otherwise a similar free font is used.",status:"Status",jump:"Go to",pglbl:"Page",pctlbl:"Percent",go:"Go",pprev:"Previous",pnext:"Next",gopct:"Go to %"},
-  "zh-TW": {app:"EPUB 閱讀器",open:"開啟 EPUB",drop:"將 EPUB 檔案拖曳到這裡，或點此選擇檔案",private:"檔案只在你的瀏覽器中處理，不會上傳。",contents:"目錄",prev:"上一章",next:"下一章",size:"字級",spacing:"行距",font:"字體",serif:"襯線體",sans:"無襯線體",theme:"主題",mist:"青霧",white:"純白",parchment:"羊皮紙",night:"夜間",err:"無法讀取此檔案，請確認它是有效且沒有 DRM 的 EPUB。",drm:"此 EPUB 似乎有 DRM 保護，無法開啟。",untitled:"未命名",loading:"開啟中…",lib:"書櫃",all:"全部",reading:"在讀",finished:"已完成",unread:"未讀",st_today:"今日閱讀",st_total:"累計時間",st_streak:"連續天數",st_done:"已讀完",min:"分鐘",hr:"小時",remove:"移除",none:"這裡還沒有書。",done:"標記為已完成",backup:"備份書櫃",restore:"從備份還原",month:"月",year:"年",pages:"頁",cont:"繼續閱讀",start:"開始閱讀",series:"系列",genre:"類型",bms:"書籤",addbm:"加書籤",notes:"備註 / 留言",nobm:"還沒有書籤。",pread:"已讀頁數",pgnote:"頁數是依 A5 紙張估算（約每頁 400 個中文字，或 800 個英文／越南文字元）。",fontnote:"* 若你的裝置已安裝該字體就會使用，否則改用相近的免費字體。",status:"狀態",jump:"跳至",pglbl:"頁",pctlbl:"百分比",go:"前往",pprev:"上一頁",pnext:"下一頁",gopct:"跳到百分比 %"},
-  vi: {app:"Trình đọc EPUB",open:"Mở tệp EPUB",drop:"Kéo thả tệp EPUB vào đây hoặc chọn tệp",private:"Tệp được xử lý ngay trên trình duyệt và không được tải lên máy chủ.",contents:"Mục lục",prev:"Trước",next:"Sau",size:"Cỡ chữ",spacing:"Giãn dòng",font:"Phông chữ",serif:"Có chân",sans:"Không chân",theme:"Giao diện",mist:"Xanh sương",white:"Trắng",parchment:"Giấy da",night:"Đêm",err:"Không đọc được tệp này. Hãy kiểm tra xem đây có phải là EPUB hợp lệ, không có DRM.",drm:"EPUB này có vẻ được bảo vệ bằng DRM nên không thể mở.",untitled:"Không có tiêu đề",loading:"Đang mở…",lib:"Tủ sách",all:"Tất cả",reading:"Đang đọc",finished:"Đã đọc xong",unread:"Chưa đọc",st_today:"Hôm nay",st_total:"Tổng thời gian",st_streak:"Chuỗi ngày",st_done:"Đã hoàn thành",min:"phút",hr:"giờ",remove:"Xóa",none:"Chưa có sách nào ở đây.",done:"Đánh dấu đã đọc xong",backup:"Sao lưu tủ sách",restore:"Khôi phục từ bản sao lưu",month:"Tháng",year:"Năm",pages:"trang",cont:"Đọc tiếp",start:"Bắt đầu đọc",series:"Bộ sách",genre:"Thể loại",bms:"Dấu trang",addbm:"Đánh dấu trang",notes:"Ghi chú",nobm:"Chưa có dấu trang.",pread:"Số trang đã đọc",pgnote:"Số trang là ước tính theo khổ A5 (khoảng 400 chữ Hán hoặc 800 ký tự Latin mỗi trang).",fontnote:"* Dùng phông chữ này nếu đã cài trên thiết bị, nếu không sẽ dùng phông tương tự miễn phí.",status:"Trạng thái",jump:"Đi tới",pglbl:"Trang",pctlbl:"Phần trăm",go:"Đi",pprev:"Trước",pnext:"Sau",gopct:"Đi tới %"}
+  en: {app:"EPUB Reader",open:"Open EPUB",drop:"Drop an EPUB file here, or choose one",private:"Files are processed in your browser and never uploaded.",contents:"Contents",prev:"Previous",next:"Next",size:"Text size",spacing:"Line spacing",font:"Typeface",serif:"Serif",sans:"Sans",theme:"Theme",mist:"Mist",white:"White",parchment:"Parchment",night:"Night",err:"This file couldn’t be read. Check that it’s a valid, DRM-free EPUB.",drm:"This EPUB appears to be DRM-protected and can’t be opened.",untitled:"Untitled",loading:"Opening…",lib:"Library",all:"All",reading:"Reading",finished:"Finished",unread:"Unread",st_today:"Today",st_total:"Total time",st_streak:"Day streak",st_done:"Finished",min:"min",hr:"h",remove:"Remove",none:"No books here yet.",done:"Mark as finished",backup:"Back up library",restore:"Restore from backup",month:"Month",year:"Year",pages:"pages",cont:"Continue reading",start:"Start reading",series:"Series",genre:"Genre / type",bms:"Bookmarks",addbm:"Bookmark",notes:"Notes",nobm:"No bookmarks yet.",pread:"Pages read",pgnote:"Page counts are estimates based on an A5 page (about 400 Chinese characters, or 800 Latin characters, per page).",fontnote:"* Uses the font if it is installed on your device; otherwise a similar free font is used.",status:"Status",jump:"Go to",pglbl:"Page",pctlbl:"Percent",go:"Go",pprev:"Previous",pnext:"Next",gopct:"Go to %",zhmode:"Chinese text",zhauto:"Auto",zhorig:"Original"},
+  "zh-TW": {app:"EPUB 閱讀器",open:"開啟 EPUB",drop:"將 EPUB 檔案拖曳到這裡，或點此選擇檔案",private:"檔案只在你的瀏覽器中處理，不會上傳。",contents:"目錄",prev:"上一章",next:"下一章",size:"字級",spacing:"行距",font:"字體",serif:"襯線體",sans:"無襯線體",theme:"主題",mist:"青霧",white:"純白",parchment:"羊皮紙",night:"夜間",err:"無法讀取此檔案，請確認它是有效且沒有 DRM 的 EPUB。",drm:"此 EPUB 似乎有 DRM 保護，無法開啟。",untitled:"未命名",loading:"開啟中…",lib:"書櫃",all:"全部",reading:"在讀",finished:"已完成",unread:"未讀",st_today:"今日閱讀",st_total:"累計時間",st_streak:"連續天數",st_done:"已讀完",min:"分鐘",hr:"小時",remove:"移除",none:"這裡還沒有書。",done:"標記為已完成",backup:"備份書櫃",restore:"從備份還原",month:"月",year:"年",pages:"頁",cont:"繼續閱讀",start:"開始閱讀",series:"系列",genre:"類型",bms:"書籤",addbm:"加書籤",notes:"備註 / 留言",nobm:"還沒有書籤。",pread:"已讀頁數",pgnote:"頁數是依 A5 紙張估算（約每頁 400 個中文字，或 800 個英文／越南文字元）。",fontnote:"* 若你的裝置已安裝該字體就會使用，否則改用相近的免費字體。",status:"狀態",jump:"跳至",pglbl:"頁",pctlbl:"百分比",go:"前往",pprev:"上一頁",pnext:"下一頁",gopct:"跳到百分比 %",zhmode:"中文顯示",zhauto:"自動",zhorig:"維持原文"},
+  vi: {app:"Trình đọc EPUB",open:"Mở tệp EPUB",drop:"Kéo thả tệp EPUB vào đây hoặc chọn tệp",private:"Tệp được xử lý ngay trên trình duyệt và không được tải lên máy chủ.",contents:"Mục lục",prev:"Trước",next:"Sau",size:"Cỡ chữ",spacing:"Giãn dòng",font:"Phông chữ",serif:"Có chân",sans:"Không chân",theme:"Giao diện",mist:"Xanh sương",white:"Trắng",parchment:"Giấy da",night:"Đêm",err:"Không đọc được tệp này. Hãy kiểm tra xem đây có phải là EPUB hợp lệ, không có DRM.",drm:"EPUB này có vẻ được bảo vệ bằng DRM nên không thể mở.",untitled:"Không có tiêu đề",loading:"Đang mở…",lib:"Tủ sách",all:"Tất cả",reading:"Đang đọc",finished:"Đã đọc xong",unread:"Chưa đọc",st_today:"Hôm nay",st_total:"Tổng thời gian",st_streak:"Chuỗi ngày",st_done:"Đã hoàn thành",min:"phút",hr:"giờ",remove:"Xóa",none:"Chưa có sách nào ở đây.",done:"Đánh dấu đã đọc xong",backup:"Sao lưu tủ sách",restore:"Khôi phục từ bản sao lưu",month:"Tháng",year:"Năm",pages:"trang",cont:"Đọc tiếp",start:"Bắt đầu đọc",series:"Bộ sách",genre:"Thể loại",bms:"Dấu trang",addbm:"Đánh dấu trang",notes:"Ghi chú",nobm:"Chưa có dấu trang.",pread:"Số trang đã đọc",pgnote:"Số trang là ước tính theo khổ A5 (khoảng 400 chữ Hán hoặc 800 ký tự Latin mỗi trang).",fontnote:"* Dùng phông chữ này nếu đã cài trên thiết bị, nếu không sẽ dùng phông tương tự miễn phí.",status:"Trạng thái",jump:"Đi tới",pglbl:"Trang",pctlbl:"Phần trăm",go:"Đi",pprev:"Trước",pnext:"Sau",gopct:"Đi tới %",zhmode:"Chữ Hán",zhauto:"Tự động",zhorig:"Giữ nguyên"}
 };
 /* ===== A5 頁數設定 / A5 page size: characters per page (edit here) ===== */
 const PAGE_CJK = 400, PAGE_LATIN = 800;
 const cppOf = b => (b.cjk != null ? b.cjk : b.cpp === 700) ? PAGE_CJK : PAGE_LATIN;
+{ const cv = typeof OpenCC !== "undefined" ? OpenCC.Converter({from: "tw", to: "cn"}) : s => s;
+  I18N["zh-CN"] = Object.fromEntries(Object.entries(I18N["zh-TW"]).map(([k, v]) => [k, typeof v === "string" ? cv(v) : v]));
+  SITE.name["zh-CN"] = SITE.name["zh-TW"]; SITE.tag["zh-CN"] = cv(SITE.tag["zh-TW"]); }
 Object.keys(SITE.name).forEach(l => I18N[l].app = SITE.name[l]);
 Object.keys(SITE.tag).forEach(l => I18N[l].tag = SITE.tag[l]);
 const siteTitle = () => t("app") + " - " + t("tag");
@@ -238,7 +244,7 @@ const store = {
 };
 const root = document.documentElement;
 let lang = store.get("lang");
-if (!I18N[lang]) { const n = (navigator.language||"en").toLowerCase(); lang = n.startsWith("zh") ? "zh-TW" : n.startsWith("vi") ? "vi" : "en"; }
+if (!I18N[lang]) { const n = (navigator.language||"en").toLowerCase(); lang = n.startsWith("zh") ? (/cn|hans|sg/.test(n) ? "zh-CN" : "zh-TW") : n.startsWith("vi") ? "vi" : "en"; }
 const t = k => (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k;
 let book = null, cur = 0, bid = null, lib = [], days = {}, pg = {}, inDetail = false, filter = "all";
 try { lib = JSON.parse(store.get("lib") || "[]"); days = JSON.parse(store.get("days") || "{}"); pg = JSON.parse(store.get("pg") || "{}"); } catch(e){}
@@ -281,14 +287,18 @@ function themeNow(){
 function applySettings(){
   const fs = store.get("fs") || "19", lh = store.get("lh") || "1.9", ff = store.get("ff") || "serif", th = themeNow();
   root.style.setProperty("--fs", fs + "px"); root.style.setProperty("--lh", lh);
-  root.style.setProperty("--ff", FONTS[ff] || FONTS.serif);
+  const zm = store.get("zh") || "auto", bl = ((book && book.lang) || "").toLowerCase(), eff = zhEff(), sc = eff === "sc" || (eff === "orig" && /^zh-(cn|hans|sg)/.test(bl));
+  zhM = eff; $("#zhS").value = zm;
+  root.style.setProperty("--serif", sc ? '"Noto Serif","Noto Serif SC","Times New Roman","SimSun",serif' : "");
+  root.style.setProperty("--sans", sc ? '"Noto Sans","Noto Sans SC","Segoe UI","Microsoft YaHei",system-ui,sans-serif' : "");
+  { let f = FONTS[ff] || FONTS.serif; if (sc) f = f.replace(/Noto (Serif|Sans) TC/g, "Noto $1 SC").replace("Microsoft JhengHei", "Microsoft YaHei"); root.style.setProperty("--ff", f); }
   root.dataset.theme = th; document.querySelectorAll("#thS button").forEach(b => b.setAttribute("aria-pressed", b.dataset.th === th));
   $("#fsR").value = fs; $("#lhR").value = lh; $("#ffS").value = ff;
 }
-[["fsR","fs"],["lhR","lh"],["ffS","ff"]].forEach(([id,k]) => $("#"+id).addEventListener("input", e => { store.set(k, e.target.value); applySettings(); }));
+[["fsR","fs"],["lhR","lh"],["ffS","ff"],["zhS","zh"]].forEach(([id,k]) => $("#"+id).addEventListener("input", e => { store.set(k, e.target.value); applySettings(); }));
 $("#setBtn").onclick = () => { $("#settings").classList.toggle("hide"); $("#sPc").disabled = $("#sGo").disabled = !book; };
 document.querySelectorAll("#thS button").forEach(b => b.onclick = () => { store.set("th", b.dataset.th); applySettings(); });
-$("#langSel").onchange = e => { lang = e.target.value; store.set("lang", lang); applyLang(); if (inDetail) showDetail(bid); };
+$("#langSel").onchange = e => { lang = e.target.value; store.set("lang", lang); applyLang(); applySettings(); if (inDetail) showDetail(bid); else if (book) { const rr = rec(); show(cur, "", (rr && rr.pos) || 0); } };
 $("#tocBtn").onclick = () => $("#toc").classList.toggle("hide");
 
 /* ---------- path helpers ---------- */
@@ -329,7 +339,7 @@ async function openFile(file, fid, at){
     $("#detail").classList.add("hide"); inDetail = false; $("#empty").classList.add("hide"); $("#lib").classList.add("hide"); $("#libBtn").classList.remove("hide"); $("#content").classList.remove("hide"); $("#pager").classList.remove("hide");
     $("#tocBtn").classList.remove("hide"); $("#toc").classList.remove("hide");
     if (innerWidth <= 800) $("#toc").classList.add("hide");
-    $("#bookTitle").innerHTML = ""; $("#bookTitle").classList.add("rd"); $("#bookTitle").append(book.title);
+    $("#bookTitle").innerHTML = ""; $("#bookTitle").classList.add("rd"); $("#bookTitle").append(book.title); applySettings();
     if (book.author) { const s = document.createElement("small"); s.textContent = book.author; $("#bookTitle").append(s); }
     document.title = book.title;
     bid = fid || (file.name + "|" + file.size);
@@ -417,10 +427,10 @@ async function show(i, frag, pos){
   await Promise.all(jobs);
   /* Vietnamese: join decomposed letters + tone marks (NFD) into precomposed ones (NFC) */
   const w = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
-  while (w.nextNode()) w.currentNode.nodeValue = w.currentNode.nodeValue.normalize("NFC");
+  zhM = zhEff(); while (w.nextNode()) w.currentNode.nodeValue = zhConv(w.currentNode.nodeValue.normalize("NFC"));
   const c = $("#content");
   c.replaceChildren(...body.childNodes);
-  c.lang = book.lang || "";
+  c.lang = zhM === "tc" ? "zh-Hant" : zhM === "sc" ? "zh-Hans" : (book.lang || "");
   const r = $("#reader");
   const target = frag ? c.querySelector("[id=\"" + CSS.escape(frag) + "\"]") : null;
   if (target) target.scrollIntoView(); else if (pos) setTimeout(() => { r.scrollTop = pos * Math.max(0, r.scrollHeight - r.clientHeight); }, 80); else r.scrollTop = 0;
@@ -657,6 +667,14 @@ $("#lPg").onkeydown = e => { if (e.key === "Enter") lGo(); };
 const sJump = () => { if (!book || $("#sPc").value === "") return; $("#jPc").value = $("#sPc").value; jumpTo("pc"); $("#sPc").value = ""; $("#settings").classList.add("hide"); };
 $("#sGo").onclick = sJump;
 $("#sPc").onkeydown = e => { if (e.key === "Enter") sJump(); };
+let zhM = "orig", ZH_TC, ZH_SC;
+const zhEff = () => { const m = store.get("zh") || "auto"; return m === "auto" ? (lang === "zh-CN" ? "sc" : "tc") : m; };
+function zhConv(s){
+  if (zhM === "orig" || typeof OpenCC === "undefined" || !/[\u3400-\u9fff]/.test(s)) return s;
+  if (zhM === "tc") { ZH_TC = ZH_TC || OpenCC.Converter({from: "cn", to: "tw"}); return ZH_TC(s); }
+  ZH_SC = ZH_SC || OpenCC.Converter({from: "tw", to: "cn"}); return ZH_SC(s);
+}
+$("#zhS").addEventListener("change", () => { if (book) { const rr = rec(); show(cur, "", (rr && rr.pos) || 0); } });
 $("#logo").innerHTML = SITE.logo; $("#logoBig").innerHTML = SITE.logo;
 { const ic = document.createElement("link"); ic.rel = "icon"; ic.href = "data:image/svg+xml," + encodeURIComponent(SITE.logo.replace(/currentColor/g, "#1d6a63")); document.head.append(ic); }
 applySettings(); applyLang();
